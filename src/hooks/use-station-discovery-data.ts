@@ -3,15 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchPublicStations } from '@/api/publicStations';
 import type { PublicStationFilterState, Station } from '@/types/station';
 
-/** Max stations fetched for the map discovery view (single request, no pagination). */
-export const MAP_STATION_LIMIT = 100;
-
 type UseStationDiscoveryDataOptions = {
   pageLimit: number;
   debouncedSearch: string;
   advancedFilters: PublicStationFilterState;
   /** When false, only the first page is fetched (map mode). */
   enablePagination?: boolean;
+  /** When true, request all matching stations (`all=true`) and ignore pagination. */
+  fetchAll?: boolean;
 };
 
 export function useStationDiscoveryData({
@@ -19,6 +18,7 @@ export function useStationDiscoveryData({
   debouncedSearch,
   advancedFilters,
   enablePagination = true,
+  fetchAll = false,
 }: UseStationDiscoveryDataOptions) {
   const [stations, setStations] = useState<Station[]>([]);
   const [totalCount, setTotalCount] = useState<number | undefined>(undefined);
@@ -81,9 +81,9 @@ export function useStationDiscoveryData({
         const connectorTypes = (currentAdvancedFilters.connectorTypes ?? []).filter(Boolean);
 
         const response = await fetchPublicStations({
-          limit: pageLimit,
-          offset: nextOffset,
-          all: false,
+          limit: fetchAll ? undefined : pageLimit,
+          offset: fetchAll ? undefined : nextOffset,
+          all: fetchAll,
           search: search || undefined,
           city: currentAdvancedFilters.city || undefined,
           vehicleId: currentAdvancedFilters.vehicleId || undefined,
@@ -110,7 +110,11 @@ export function useStationDiscoveryData({
         );
         setTotalCount(response.pagination?.total);
         setOffset(nextOffset);
-        setHasMore(enablePagination ? (response.pagination?.hasMore ?? false) : false);
+        setHasMore(
+          fetchAll || !enablePagination
+            ? false
+            : (response.pagination?.hasMore ?? false),
+        );
         hasLoadedOnceRef.current = true;
       } catch {
         if (requestId !== requestIdRef.current) {
@@ -136,7 +140,7 @@ export function useStationDiscoveryData({
         }
       }
     },
-    [enablePagination, pageLimit],
+    [enablePagination, fetchAll, pageLimit],
   );
 
   useEffect(() => {
@@ -161,6 +165,7 @@ export function useStationDiscoveryData({
 
   const loadMore = useCallback(() => {
     if (
+      fetchAll ||
       !enablePagination ||
       !hasMore ||
       isLoadingMoreRef.current ||
@@ -181,6 +186,7 @@ export function useStationDiscoveryData({
     advancedFilters,
     debouncedSearch,
     enablePagination,
+    fetchAll,
     hasMore,
     isInitialLoading,
     isRefreshing,

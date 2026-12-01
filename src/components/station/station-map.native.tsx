@@ -14,7 +14,7 @@ import {
   getMapRegionForStations,
   getMapRegionForUserLocation,
   getStationsWithCoordinates,
-  LAHORE_DEFAULT_REGION,
+  PAKISTAN_DEFAULT_REGION,
 } from '@/utils/map-region';
 import {
   buildStationMapPoints,
@@ -57,12 +57,13 @@ export function StationMap({
   const suppressMapPressRef = useRef(false);
   const lastCameraFitKeyRef = useRef<string | null>(null);
   const pendingFitRef = useRef<Region | null>(null);
+  const hasCenteredOnUserRef = useRef(false);
   const redrawTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [selectedStationId, setSelectedStationId] = useState<string | null>(null);
   const [tracksViewChanges, setTracksViewChanges] = useState(true);
   const [mapReady, setMapReady] = useState(false);
-  const [region, setRegion] = useState<Region>(LAHORE_DEFAULT_REGION);
+  const [region, setRegion] = useState<Region>(PAKISTAN_DEFAULT_REGION);
 
   const mappableStations = useMemo(
     () => getStationsWithCoordinates(stations),
@@ -134,7 +135,8 @@ export function StationMap({
     [bumpMarkerRedraw, mapReady],
   );
 
-  // Open on city center. Reframe after search/filter changes (closest station when distance filter is on).
+  // Open Pakistan-wide. Reframe after search/filter changes (closest station when distance filter is on).
+  // When user location is active, keep the camera on the user unless a distance filter requests closest-station fit.
   useEffect(() => {
     if (!cameraFitKey || mappableStations.length === 0) {
       return;
@@ -148,7 +150,16 @@ export function StationMap({
     lastCameraFitKeyRef.current = cameraFitKey;
 
     if (isFirstStationPayload && !focusClosestStation) {
-      applyCameraRegion(LAHORE_DEFAULT_REGION, false);
+      applyCameraRegion(PAKISTAN_DEFAULT_REGION, false);
+      return;
+    }
+
+    if (focusClosestStation) {
+      applyCameraRegion(fitRegion, true);
+      return;
+    }
+
+    if (userCoords) {
       return;
     }
 
@@ -159,7 +170,23 @@ export function StationMap({
     fitRegion,
     focusClosestStation,
     mappableStations.length,
+    userCoords,
   ]);
+
+  // When location becomes available, zoom to the user once without remounting markers.
+  useEffect(() => {
+    if (!userCoords) {
+      hasCenteredOnUserRef.current = false;
+      return;
+    }
+
+    if (hasCenteredOnUserRef.current) {
+      return;
+    }
+
+    hasCenteredOnUserRef.current = true;
+    applyCameraRegion(regionFromCoords(userCoords.lat, userCoords.lng), true);
+  }, [applyCameraRegion, userCoords]);
 
   // Re-snapshot custom marker views whenever the station set or selection changes.
   useEffect(() => {
@@ -258,11 +285,14 @@ export function StationMap({
       return;
     }
 
-    const nextRegion = regionFromCoords(userCoords.lat, userCoords.lng);
-    mapRef.current?.animateToRegion(nextRegion, 400);
-    setRegion(nextRegion);
-    bumpMarkerRedraw();
-  }, [armMapPressSuppression, bumpMarkerRedraw, onRequestUserLocation, userCoords]);
+    hasCenteredOnUserRef.current = true;
+    applyCameraRegion(regionFromCoords(userCoords.lat, userCoords.lng), true);
+  }, [
+    applyCameraRegion,
+    armMapPressSuppression,
+    onRequestUserLocation,
+    userCoords,
+  ]);
 
   return (
     <View style={styles.container}>
@@ -270,7 +300,7 @@ export function StationMap({
         ref={mapRef}
         provider={mapProvider}
         style={styles.map}
-        initialRegion={LAHORE_DEFAULT_REGION}
+        initialRegion={PAKISTAN_DEFAULT_REGION}
         customMapStyle={
           useCustomStyle ? (isDark ? CustomDarkMapStyle : CustomMapStyle) : undefined
         }

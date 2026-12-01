@@ -109,11 +109,15 @@ export async function fetchPublicStations(
     radius,
   } = params;
 
-  const query = new URLSearchParams({
-    limit: String(limit),
-    offset: String(offset),
-    all: String(all),
-  });
+  const query = new URLSearchParams();
+
+  if (all) {
+    query.set('all', 'true');
+  } else {
+    query.set('limit', String(limit));
+    query.set('offset', String(offset));
+    query.set('all', 'false');
+  }
 
   const trimmedSearch = search?.trim();
   if (trimmedSearch) {

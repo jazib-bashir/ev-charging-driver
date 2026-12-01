@@ -7,13 +7,22 @@ export type MapRegion = {
   longitudeDelta: number;
 };
 
-/** Lahore city center — used when the map first opens. */
-export const LAHORE_DEFAULT_REGION: MapRegion = {
-  latitude: 31.5204,
-  longitude: 74.3587,
-  latitudeDelta: 0.35,
-  longitudeDelta: 0.35,
+/**
+ * Country-scale view of Pakistan — used when the map first opens without
+ * an enabled user location.
+ *
+ * Tuned for portrait Map View + fullscreen mapPadding: full country visible,
+ * northern tip near the top, Arabian Sea as a narrow strip under the coast.
+ */
+export const PAKISTAN_DEFAULT_REGION: MapRegion = {
+  latitude: 32.5,
+  longitude: 69.2,
+  latitudeDelta: 10.0,
+  longitudeDelta: 9.6,
 };
+
+/** @deprecated Use PAKISTAN_DEFAULT_REGION. Kept for any lingering imports. */
+export const LAHORE_DEFAULT_REGION = PAKISTAN_DEFAULT_REGION;
 
 /** Neighborhood-scale zoom used when centering on the driver's GPS position. */
 export const USER_LOCATION_REGION_DELTA = 0.045;
@@ -65,7 +74,7 @@ export function getMapRegionForStations(stations: Station[]): MapRegion {
   const validStations = getStationsWithCoordinates(stations);
 
   if (validStations.length === 0) {
-    return LAHORE_DEFAULT_REGION;
+    return PAKISTAN_DEFAULT_REGION;
   }
 
   if (validStations.length === 1) {
@@ -102,7 +111,7 @@ export function getMapRegionForClosestStation(stations: Station[]): MapRegion {
   const validStations = getStationsWithCoordinates(stations);
 
   if (validStations.length === 0) {
-    return LAHORE_DEFAULT_REGION;
+    return PAKISTAN_DEFAULT_REGION;
   }
 
   const ranked = [...validStations].sort((left, right) => {

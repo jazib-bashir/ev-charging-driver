@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { MAP_STATION_LIMIT, useStationDiscoveryData } from '@/hooks/use-station-discovery-data';
+import { useStationDiscoveryData } from '@/hooks/use-station-discovery-data';
 import { useUserLocation } from '@/hooks/use-user-location';
 import type { PublicStationFilterState, Station } from '@/types/station';
 import { GeolocationError, type Coordinates } from '@/utils/geolocation';
@@ -151,13 +151,15 @@ export function StationDiscoveryProvider({ children }: { children: ReactNode }) 
     debouncedSearch,
     advancedFilters,
     enablePagination: true,
+    fetchAll: false,
   });
 
   const map = useStationDiscoveryData({
-    pageLimit: MAP_STATION_LIMIT,
+    pageLimit: LIST_PAGE_LIMIT,
     debouncedSearch,
     advancedFilters,
     enablePagination: false,
+    fetchAll: true,
   });
 
   const originCoords = useMemo(() => {

@@ -5,10 +5,9 @@
 import { useStationDiscoveryContext } from '@/contexts/station-discovery-context';
 import type { ViewMode } from '@/components/ui/view-toggle';
 
-export { MAP_STATION_LIMIT } from '@/hooks/use-station-discovery-data';
-
 type UseStationDiscoveryOptions = {
   initialViewMode?: ViewMode;
+  /** @deprecated Prefer context.list / context.map; large pageLimit still selects map data. */
   pageLimit?: number;
 };
 
